@@ -57,6 +57,14 @@ export default function ContactForm({
 	// English service name — that is what the lead payload sends.
 	const [serviceOpen, setServiceOpen] = useState(false);
 	const [serviceActive, setServiceActive] = useState(0);
+	// Panel placement: opens downward by default, flips UP when the
+	// space below the button (inside the modal sheet / viewport)
+	// cannot fit the panel — the last option must never clip and
+	// the Send button must stay reachable.
+	const [servicePlacement, setServicePlacement] = useState<"down" | "up">(
+		"down",
+	);
+	const [servicePanelMaxHeight, setServicePanelMaxHeight] = useState(248);
 	const serviceWrapRef = useRef<HTMLDivElement>(null);
 	const serviceBtnRef = useRef<HTMLButtonElement>(null);
 	const serviceOptionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -97,10 +105,53 @@ export default function ContactForm({
 		return () => document.removeEventListener("mousedown", onDown);
 	}, [serviceOpen]);
 
+	// Measure the space around the service button and choose the
+	// panel direction + height so the whole panel stays inside the
+	// modal sheet (or viewport, for the inline form). The panel is
+	// an overlay — it never pushes the Send button — and its height
+	// is capped to the available space with internal scrolling, so
+	// every option stays reachable.
+	const measureServicePanel = () => {
+		const btn = serviceBtnRef.current;
+		if (!btn) return;
+		const btnRect = btn.getBoundingClientRect();
+		const sheet = serviceWrapRef.current?.closest(
+			".modal-sheet",
+		) as HTMLElement | null;
+		const sheetRect = sheet?.getBoundingClientRect();
+		const bottomBound = sheetRect
+			? Math.min(sheetRect.bottom, window.innerHeight)
+			: window.innerHeight;
+		const topBound = sheetRect ? Math.max(sheetRect.top, 0) : 0;
+		const desired = Math.min(248, serviceOptionsList.length * 41 + 12);
+		const below = bottomBound - btnRect.bottom - 12;
+		const above = btnRect.top - topBound - 12;
+		const up = below < desired && above > below;
+		setServicePlacement(up ? "up" : "down");
+		setServicePanelMaxHeight(
+			Math.max(120, Math.min(desired, up ? above : below)),
+		);
+	};
+
 	const openServiceList = (focusIndex: number) => {
+		measureServicePanel();
 		setServiceActive(focusIndex);
 		setServiceOpen(true);
 	};
+
+	// Re-measure after the open scroll settles and on resize, so a
+	// rotating phone or toolbar show/hide cannot strand the panel.
+	useEffect(() => {
+		if (!serviceOpen) return;
+		const raf = requestAnimationFrame(measureServicePanel);
+		window.addEventListener("resize", measureServicePanel);
+		return () => {
+			cancelAnimationFrame(raf);
+			window.removeEventListener("resize", measureServicePanel);
+		};
+		// measureServicePanel reads refs + option count only.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [serviceOpen]);
 
 	const chooseService = (value: string) => {
 		setSelectedService(value);
@@ -575,6 +626,8 @@ export default function ContactForm({
 					<div
 						id="contact-service-listbox"
 						className="service-select-panel"
+						data-placement={servicePlacement}
+						style={{ maxHeight: servicePanelMaxHeight }}
 						role="listbox"
 						aria-label={t.formService}
 					>
