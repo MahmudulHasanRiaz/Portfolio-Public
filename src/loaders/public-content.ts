@@ -422,6 +422,13 @@ export interface StatItem {
 }
 
 export interface PublicSettings {
+	/**
+	 * Admin-managed public contact email (person_profiles.email,
+	 * emitted top-level as `email` by the Public Content API).
+	 * Absent = the admin profile has no email yet; consumers fall
+	 * back to the repo PROFILE.email via resolveProfileEmail().
+	 */
+	email?: string;
 	portraitUrl: string | null;
 	/**
 	 * Admin-managed availability badge (settings key "availability",
@@ -619,6 +626,27 @@ async function fetchPublicSettingsUncached(
 			return { ...DEFAULT_PUBLIC_SETTINGS };
 		}
 		const record = raw as Record<string, unknown>;
+		// Public contact email: the API emits the profile email
+		// top-level (`email`); accept nested/alternate spellings
+		// defensively. Only a well-formed address counts — anything
+		// else is omitted so consumers use the repo fallback.
+		const profileRecord =
+			typeof record.profile === "object" && record.profile !== null
+				? (record.profile as Record<string, unknown>)
+				: undefined;
+		const emailRaw =
+			typeof record.email === "string"
+				? record.email
+				: typeof profileRecord?.email === "string"
+					? profileRecord.email
+					: typeof record.contactEmail === "string"
+						? record.contactEmail
+						: typeof record.profileEmail === "string"
+							? record.profileEmail
+							: "";
+		const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw.trim())
+			? emailRaw.trim()
+			: undefined;
 		const portraitUrl =
 			typeof record.portraitUrl === "string" && record.portraitUrl
 				? record.portraitUrl
@@ -629,11 +657,22 @@ async function fetchPublicSettingsUncached(
 				: null;
 		const primaryIdentity: PrimaryIdentity =
 			record.primaryIdentity === "know-me" ? "know-me" : "developer";
+		// Admin-configured default language (en | bn | system) — the
+		// API emits `defaultLanguage`; accept the snake_case spelling
+		// too, like siteUrl above. Anything unrecognised falls back
+		// to "en" (fail-safe only — the admin value always wins).
+		const defaultLanguageRaw =
+			typeof record.defaultLanguage === "string"
+				? record.defaultLanguage.trim().toLowerCase()
+				: typeof record.default_language === "string"
+					? record.default_language.trim().toLowerCase()
+					: "";
 		const defaultLanguage: DefaultLanguage =
-			record.defaultLanguage === "bn" ||
-			record.defaultLanguage === "system"
-				? record.defaultLanguage
-				: "en";
+			defaultLanguageRaw === "bn" || defaultLanguageRaw === "bangla"
+				? "bn"
+				: defaultLanguageRaw === "system"
+					? "system"
+					: "en";
 		// `availability` is an object ({ available, badgeText }) and
 		// `searchIndexingEnabled` a boolean — both returned by the API
 		// since PR #83 but dropped here until now. Fail-safe: not
@@ -779,6 +818,7 @@ async function fetchPublicSettingsUncached(
 			if (Object.keys(parsed).length > 0) bn = parsed;
 		}
 		return {
+			...(email ? { email } : {}),
 			portraitUrl,
 			faviconUrl,
 			primaryIdentity,

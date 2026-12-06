@@ -168,6 +168,7 @@ export const CONTACT_FORM_DICT_KEYS = [
 	"formPhone",
 	"formPhonePlaceholder",
 	"formHintContact",
+	"formAbandonHint",
 	"formService",
 	"formSelectService",
 	"formPreselected",
@@ -183,6 +184,8 @@ export const CONTACT_FORM_DICT_KEYS = [
 	"formErrorContact",
 	"formErrorEmail",
 	"formErrorPhone",
+	"formErrorServer",
+	"formErrorRateLimit",
 ] as const;
 export type ContactFormDict = Pick<
 	Dict,

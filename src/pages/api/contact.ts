@@ -56,6 +56,25 @@ function asField(value: unknown): string {
 	return typeof value === "string" ? value.trim() : "";
 }
 
+/**
+ * The visitor's IP for the dashboard rate limiter. The Worker sees
+ * every visitor behind Cloudflare egress, so without this header the
+ * dashboard buckets ALL visitors together (~10 leads/hour site-wide).
+ * CF-Connecting-IP is set by Cloudflare on the incoming request and
+ * cannot be spoofed through the edge; the fallbacks only matter for
+ * local dev / non-Cloudflare runs.
+ */
+function visitorIp(request: Request): string | undefined {
+	const cf = request.headers.get("cf-connecting-ip")?.trim();
+	if (cf) return cf;
+	const forwarded = request.headers
+		.get("x-forwarded-for")
+		?.split(",")[0]
+		?.trim();
+	if (forwarded) return forwarded;
+	return request.headers.get("x-real-ip")?.trim() || undefined;
+}
+
 export const POST: APIRoute = async ({ request }) => {
 	let body: unknown;
 	try {
@@ -97,6 +116,8 @@ export const POST: APIRoute = async ({ request }) => {
 		return Response.json({ error: SUBMIT_FAILED }, { status: 500 });
 	}
 
+	const ip = visitorIp(request);
+
 	let upstream: Response;
 	try {
 		upstream = await fetch(`${apiBase}/api/public/leads`, {
@@ -104,6 +125,8 @@ export const POST: APIRoute = async ({ request }) => {
 			headers: {
 				"Content-Type": "application/json",
 				Authorization: `Bearer ${token}`,
+				// Per-visitor rate limiting on the dashboard side.
+				...(ip ? { "x-visitor-ip": ip } : {}),
 			},
 			body: JSON.stringify(leadPayload({
 				name: asField(input.name),

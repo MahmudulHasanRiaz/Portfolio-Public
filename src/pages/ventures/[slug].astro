@@ -15,7 +15,7 @@ import {
 	resolveCanonicalBase,
 	absUrl,
 	dedupeBlocks,
-	isRealUrl,
+	visitUrl,
 	mergeDetail,
 	parseBodyBlocks,
 } from "../../lib/detail";
@@ -112,7 +112,7 @@ const thumbOf = (v: (typeof ventures)[number] | undefined) =>
 const title = data?.title ?? t.notFoundVenture;
 const description = data?.description;
 const tags = data?.tags ?? [];
-const website = isRealUrl(data?.website) ? data.website : null;
+const website = visitUrl(data?.website) ?? null;
 
 const isVideoThumb = data?.thumbnailType === "video";
 const videoSrc = isVideoThumb

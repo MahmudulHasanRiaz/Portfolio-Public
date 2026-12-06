@@ -25,7 +25,7 @@ import {
 } from "../../../lib/images";
 import { PROFILE } from "../../../data/site";
 import { applySiteCopy, displayName, getDict, langUrl, localizeData, readingTimeLabel } from "../../../lib/i18n";
-import { getSiteSettings } from "../../../lib/settings";
+import { getSiteSettings, resolveProfileEmail } from "../../../lib/settings";
 
 // Bangla live detail route — same live route as the English one.
 // Bangla fields come from the item's optional nested `bn` object (live
@@ -39,6 +39,7 @@ import { getSiteSettings } from "../../../lib/settings";
 // Route caching is in astro.config.mjs + src/middleware.ts.
 const lang = "bn" as const;
 const settings = await getSiteSettings();
+const profileEmail = resolveProfileEmail(settings);
 const t = applySiteCopy(getDict(lang), lang, settings);
 
 const { slug } = Astro.params;
@@ -340,7 +341,7 @@ const jsonLd = data
 					<span>
 						{t.authorLine}
 					</span>
-					<a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
+					<a href={`mailto:${profileEmail}`}>{profileEmail}</a>
 				</div>
 			</div>
 

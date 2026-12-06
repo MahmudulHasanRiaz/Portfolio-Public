@@ -19,17 +19,58 @@ import { resolveHostBase } from "../lib/detail";
 // on every domain it is served on.
 //
 // Search-indexing gate (admin toggle "search_indexing_enabled"):
-//   OFF (default) → `Disallow: /` — crawlers stay out entirely.
-//   ON → `Allow: /` + `Sitemap: <siteUrl>/sitemap.xml`.
+//   OFF (default) → ONE wildcard group, `Disallow: /` — every
+//     crawler stays out, AI bots included, and no Sitemap line is
+//     emitted. Airtight by owner decision: indexing is off while
+//     content is not ready / under maintenance, so nothing may be
+//     indexed or surfaced by AI search in that state. (The meta
+//     noindex,nofollow in Layout + the empty sitemap say the same.)
+//   ON → wildcard `Allow: /` + Sitemap line, plus explicit AI
+//     groups: AI *search* bots allowed (they cite pages in
+//     answers), AI *training* bots blocked. Specific groups win
+//     over the wildcard in robots semantics, so the training
+//     blocks hold even though the wildcard allows.
 export const prerender = false;
+
+/** AI search/answer crawlers — allowed when indexing is ON. */
+const AI_SEARCH_BOTS = [
+	"OAI-SearchBot",
+	"PerplexityBot",
+	"ClaudeBot",
+	"ChatGPT-User",
+] as const;
+
+/** AI training crawlers — blocked even when indexing is ON. */
+const AI_TRAINING_BOTS = [
+	"GPTBot",
+	"CCBot",
+	"Google-Extended",
+	"Bytespider",
+	"meta-externalagent",
+	"Amazonbot",
+] as const;
 
 export const GET: APIRoute = async ({ request }) => {
 	const settings = await getSiteSettings();
 	const siteUrl = resolveHostBase(settings.siteUrl, request);
 	const body = settings.searchIndexingEnabled
-		? ["User-agent: *", "Allow: /", "", `Sitemap: ${siteUrl}/sitemap.xml`, ""].join(
-				"\n",
-			)
+		? [
+				"User-agent: *",
+				"Allow: /",
+				"",
+				...AI_SEARCH_BOTS.flatMap((bot) => [
+					`User-agent: ${bot}`,
+					"Allow: /",
+					"",
+				]),
+				...AI_TRAINING_BOTS.flatMap((bot) => [
+					`User-agent: ${bot}`,
+					"Disallow: /",
+					"",
+				]),
+				`Sitemap: ${siteUrl}/sitemap.xml`,
+				"",
+			].join("\n")
 		: ["User-agent: *", "Disallow: /", ""].join("\n");
 	return new Response(body, {
 		headers: {

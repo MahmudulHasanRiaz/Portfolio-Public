@@ -21,6 +21,21 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 01XXXXXXXXX (11 digits, starts 01) or +8801XXXXXXXXX
 const BD_PHONE_RE = /^(?:\+8801\d{9}|01\d{9})$/;
 
+/** True when the value is a well-formed email address. */
+export function isValidEmail(value: string | undefined | null): boolean {
+	return EMAIL_RE.test((value ?? "").trim());
+}
+
+/** Strip spaces/hyphens so "01712-345 678" validates like the digits. */
+export function normalizeBdPhone(value: string | undefined | null): string {
+	return (value ?? "").replace(/[\s-]/g, "");
+}
+
+/** True when the value is a Bangladeshi mobile number. */
+export function isValidBdPhone(value: string | undefined | null): boolean {
+	return BD_PHONE_RE.test(normalizeBdPhone(value));
+}
+
 export function validateLead(input: LeadInput): LeadError[] {
 	const errors: LeadError[] = [];
 	const name = (input.name ?? "").trim();
@@ -42,7 +57,7 @@ export function validateLead(input: LeadInput): LeadError[] {
 			message: "That email address does not look right.",
 		});
 	}
-	if (phone && !BD_PHONE_RE.test(phone.replace(/[\s-]/g, ""))) {
+	if (phone && !isValidBdPhone(phone)) {
 		errors.push({
 			field: "phone",
 			message:

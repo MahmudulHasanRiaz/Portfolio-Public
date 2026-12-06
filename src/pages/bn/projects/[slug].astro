@@ -19,7 +19,7 @@ import { formatDate, getProjects } from "../../../lib/content";
 import {
 	resolveCanonicalBase,
 	absUrl,
-	isRealUrl,
+	visitUrl,
 	mergeDetail,
 	parseBodyBlocks,
 	serviceForTags,
@@ -105,6 +105,8 @@ const d = merged
 			lang,
 		) as unknown as ProjectData)
 	: undefined;
+// "Visit site" shows whenever admin provided a URL (visitUrl rule).
+const liveUrl = visitUrl(d?.liveUrl);
 
 // A Bangla story (bn.longDescription / bn.content) wins over the
 // English markdown body — the visitor is on the Bangla page.
@@ -295,8 +297,8 @@ const jsonLd = d
 							? { label: t.categoryLabel, value: d.tags.join(", ") }
 							: null,
 						d.status ? { label: t.statusLabel, value: d.status } : null,
-						d.liveUrl && isRealUrl(d.liveUrl)
-							? { label: t.liveSiteLabel, value: t.visitSite, href: d.liveUrl }
+						liveUrl
+							? { label: t.liveSiteLabel, value: t.visitSite, href: liveUrl }
 							: null,
 					]}
 				/>

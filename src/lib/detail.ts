@@ -160,12 +160,23 @@ export function absUrl(
 	return `${cleanBase}/${url}`;
 }
 
-/** A stored website link is real only when it is a plain http(s) URL. */
-export function isRealUrl(url: string | null | undefined): url is string {
-	if (!url || typeof url !== "string") return false;
-	if (!/^https?:\/\/[^/]+\.[^/]{2,}/i.test(url)) return false;
-	if (/example\.(com|org|net)/i.test(url)) return false;
-	return true;
+/**
+ * "Visit site" link rule (owner decision 2026-12-06): the button
+ * renders whenever the admin provided a non-empty URL — and only
+ * then. Liveness is NEVER checked here: a wrong-but-present link
+ * still shows (the owner fixes it in admin), an absent link hides
+ * the button. A bare domain gets an https:// scheme so the href
+ * is never a broken relative path.
+ */
+export function visitUrl(
+	url: string | null | undefined,
+): string | undefined {
+	if (typeof url !== "string") return undefined;
+	const value = url.trim();
+	if (!value) return undefined;
+	if (/^https?:\/\//i.test(value)) return value;
+	if (value.startsWith("//")) return `https:${value}`;
+	return `https://${value}`;
 }
 
 /** Split a plain-text body into paragraphs (blank-line separated). */

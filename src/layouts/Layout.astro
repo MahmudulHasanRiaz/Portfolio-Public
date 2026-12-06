@@ -15,7 +15,7 @@ import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter.astro";
 import HomeButton from "../components/HomeButton.astro";
 import ContactModal from "../components/ContactModal";
-import { getSiteSettings } from "../lib/settings";
+import { getSiteSettings, resolveProfileEmail } from "../lib/settings";
 import { applySiteCopy, enPath, getDict, langUrl, pickDict, CONTACT_MODAL_DICT_KEYS, SITE_HEADER_DICT_KEYS, type Lang } from "../lib/i18n";
 import { resolveCanonicalBase, absUrl } from "../lib/detail";
 import { optimizedImageUrl } from "../lib/images";
@@ -58,6 +58,8 @@ const {
 // the repo speaker photo. A relative admin URL is resolved against the
 // page origin (OG images must be absolute).
 const settings = await getSiteSettings();
+// One admin-managed contact email for footer + contact modal.
+const profileEmail = resolveProfileEmail(settings);
 
 // Primary identity default (admin setting, Wave 2 A1): the resolved
 // default profile — "knowme" when settings.primaryIdentity is
@@ -297,9 +299,9 @@ const isHome =
 			<main>
 				<slot />
 			</main>
-			<SiteFooter profile={effectiveProfile} lang={lang} dict={t} />
+			<SiteFooter profile={effectiveProfile} lang={lang} dict={t} email={profileEmail} />
 		</div>
-		<ContactModal lang={lang} dict={pickDict(t, CONTACT_MODAL_DICT_KEYS)} services={services} client:idle />
+		<ContactModal lang={lang} dict={pickDict(t, CONTACT_MODAL_DICT_KEYS)} services={services} email={profileEmail} client:idle />
 		{/* Floating home button — off-home pages only (see isHome
 		    above); the button itself is a plain link home, its
 		    inline script only controls when it is visible. */}

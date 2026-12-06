@@ -17,6 +17,21 @@ import {
 	DEFAULT_PUBLIC_SETTINGS,
 	type PublicSettings,
 } from "../loaders/public-content";
+import { PROFILE } from "../data/site";
+
+/**
+ * The ONE public contact email: the admin-managed profile email
+ * from settings when present, else the repo fallback (API down /
+ * profile email unset). Footer, contact sections and JSON-LD all
+ * resolve through here, so an admin email change updates every
+ * surface at once.
+ */
+export function resolveProfileEmail(settings: PublicSettings): string {
+	const email = settings.email?.trim();
+	return email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+		? email
+		: PROFILE.email;
+}
 
 export type { PublicSettings, PrimaryIdentity, DefaultLanguage, SettingsBn } from "../loaders/public-content";
 
