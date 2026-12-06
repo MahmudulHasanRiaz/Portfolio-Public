@@ -629,11 +629,22 @@ async function fetchPublicSettingsUncached(
 				: null;
 		const primaryIdentity: PrimaryIdentity =
 			record.primaryIdentity === "know-me" ? "know-me" : "developer";
+		// Admin-configured default language (en | bn | system) — the
+		// API emits `defaultLanguage`; accept the snake_case spelling
+		// too, like siteUrl above. Anything unrecognised falls back
+		// to "en" (fail-safe only — the admin value always wins).
+		const defaultLanguageRaw =
+			typeof record.defaultLanguage === "string"
+				? record.defaultLanguage.trim().toLowerCase()
+				: typeof record.default_language === "string"
+					? record.default_language.trim().toLowerCase()
+					: "";
 		const defaultLanguage: DefaultLanguage =
-			record.defaultLanguage === "bn" ||
-			record.defaultLanguage === "system"
-				? record.defaultLanguage
-				: "en";
+			defaultLanguageRaw === "bn" || defaultLanguageRaw === "bangla"
+				? "bn"
+				: defaultLanguageRaw === "system"
+					? "system"
+					: "en";
 		// `availability` is an object ({ available, badgeText }) and
 		// `searchIndexingEnabled` a boolean — both returned by the API
 		// since PR #83 but dropped here until now. Fail-safe: not
