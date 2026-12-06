@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import ContactForm from "./ContactForm";
 import { SERVICES, type Service } from "../data/site";
 import { lockBodyScroll, unlockBodyScroll } from "../lib/scrollLock";
-import { getDict, pickDict, CONTACT_FORM_DICT_KEYS, type ContactModalDict, type Lang } from "../lib/i18n";
+import { getDict, langFromPath, pickDict, CONTACT_FORM_DICT_KEYS, type ContactModalDict, type Lang } from "../lib/i18n";
 
 interface OpenContactDetail {
 	service?: string;
@@ -44,7 +44,29 @@ export default function ContactModal({
 	/** Live-merged services (getServices(), via the page → Layout) — defaults to build-time SERVICES. */
 	services?: Service[];
 }) {
-	const t = dict ?? getDict(lang);
+	// Language correctness (same rule as ContactForm): the URL wins
+	// over island props, which can lag one language behind after a
+	// View-Transitions language switch. Re-sync on every swap; on
+	// mismatch the prop dict is stale, so use the URL language's.
+	const [urlLang, setUrlLang] = useState<Lang>(() =>
+		typeof window !== "undefined"
+			? langFromPath(window.location.pathname)
+			: lang,
+	);
+	useEffect(() => {
+		const sync = () =>
+			setUrlLang(langFromPath(window.location.pathname));
+		sync();
+		document.addEventListener("astro:after-swap", sync);
+		window.addEventListener("popstate", sync);
+		return () => {
+			document.removeEventListener("astro:after-swap", sync);
+			window.removeEventListener("popstate", sync);
+		};
+	}, []);
+	const effectiveLang = urlLang;
+	const t =
+		effectiveLang === lang ? (dict ?? getDict(lang)) : getDict(effectiveLang);
 	const [open, setOpen] = useState(false);
 	const [service, setService] = useState<string | undefined>(undefined);
 	const [source, setSource] = useState<string | undefined>(undefined);
@@ -145,7 +167,7 @@ export default function ContactModal({
 				</button>
 				<h2>{t.contactMe}</h2>
 				<p className="modal-sub">{t.modalSub}</p>
-				<ContactForm service={service} source={source} lang={lang} dict={pickDict(t, CONTACT_FORM_DICT_KEYS)} services={services ?? SERVICES} />
+				<ContactForm service={service} source={source} lang={effectiveLang} dict={pickDict(t, CONTACT_FORM_DICT_KEYS)} services={services ?? SERVICES} />
 			</div>
 		</div>
 	);

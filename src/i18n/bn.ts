@@ -230,6 +230,8 @@ export interface Dict {
 	formHintContact: string;
 	formPreselected: string;
 	formAbandonHint: string;
+	formErrorServer: string;
+	formErrorRateLimit: string;
 	modalSub: string;
 	footerSubSe: string;
 	footerSubKnowMe: string;
@@ -527,6 +529,10 @@ export const bn: Dict = {
 		"আপনি যা দেখছিলেন তার ভিত্তিতে আগে থেকেই বেছে নেওয়া হয়েছে — চাইলে বদলাতে পারেন।",
 	formAbandonHint:
 		"শেষ না করলেও আপনার যোগাযোগের তথ্য সংরক্ষিত থাকতে পারে, যাতে আমি ফলো-আপ করতে পারি।",
+	formErrorServer:
+		"পাঠানোর সময় একটা সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।",
+	formErrorRateLimit:
+		"এই মুহূর্তে অনেক মেসেজ এসেছে — একটু অপেক্ষা করে আবার চেষ্টা করুন।",
 	modalSub: "আপনার কী প্রয়োজন জানান — আমি নিজে উত্তর দিই।",
 	footerSubSe:
 		"সফটওয়্যার ইঞ্জিনিয়ার · উদ্যোক্তা · ইসলামিক শিল্পী — ঢাকা, বাংলাদেশ",

@@ -277,6 +277,10 @@ export const en: Dict = {
 		"Already selected based on what you were viewing — feel free to change it.",
 	formAbandonHint:
 		"If you don't finish, your contact details may be saved so I can follow up.",
+	formErrorServer:
+		"Something went wrong while sending. Please try again in a moment.",
+	formErrorRateLimit:
+		"Too many messages just now — please wait a little and try again.",
 	modalSub: "Tell me what you need — I reply personally.",
 	// Footer
 	footerSubSe:

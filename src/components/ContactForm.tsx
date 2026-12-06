@@ -10,7 +10,12 @@ import {
 	validateLead,
 	type LeadError,
 } from "../lib/lead";
-import { getDict, type ContactFormDict, type Lang } from "../lib/i18n";
+import {
+	getDict,
+	langFromPath,
+	type ContactFormDict,
+	type Lang,
+} from "../lib/i18n";
 
 interface ContactFormProps {
 	service?: string;
@@ -40,7 +45,32 @@ export default function ContactForm({
 	dict,
 	services,
 }: ContactFormProps) {
-	const t = dict ?? getDict(lang);
+	// Language correctness: the URL is the source of truth, not the
+	// island props. After a View-Transitions language switch the
+	// props can lag one language behind (the EN page showing a BN
+	// success popup) — derive the effective language from the path
+	// and re-sync on every swap. When the URL language differs from
+	// the prop, the prop dict is stale, so fall back to the URL
+	// language's dictionary (correct language beats stale copy).
+	const [urlLang, setUrlLang] = useState<Lang>(() =>
+		typeof window !== "undefined"
+			? langFromPath(window.location.pathname)
+			: lang,
+	);
+	useEffect(() => {
+		const sync = () =>
+			setUrlLang(langFromPath(window.location.pathname));
+		sync();
+		document.addEventListener("astro:after-swap", sync);
+		window.addEventListener("popstate", sync);
+		return () => {
+			document.removeEventListener("astro:after-swap", sync);
+			window.removeEventListener("popstate", sync);
+		};
+	}, []);
+	const effectiveLang = urlLang;
+	const t =
+		effectiveLang === lang ? (dict ?? getDict(lang)) : getDict(effectiveLang);
 	// Live services when the page passed them, else the build-time rows
 	// (same fallback pattern as Services.astro). The option VALUE stays
 	// the English service name — that is what the lead payload sends
@@ -74,7 +104,8 @@ export default function ContactForm({
 		{ value: "", label: t.formSelectService },
 		...serviceOptions.map((s) => ({
 			value: s.name,
-			label: lang === "bn" && s.bn?.title ? s.bn.title : s.name,
+			label:
+				effectiveLang === "bn" && s.bn?.title ? s.bn.title : s.name,
 		})),
 	];
 	const selectedServiceLabel =
@@ -214,8 +245,12 @@ export default function ContactForm({
 
 	const [errors, setErrors] = useState<LeadError[]>([]);
 	// Server-side failure (rate limit, upstream/downstream error) — shown
-	// IN the form, never a browser popup. Cleared on the next submit.
-	const [serverError, setServerError] = useState<string | null>(null);
+	// IN the form, never a browser popup. Stored as a KIND, rendered
+	// from the dictionary in the page language — the server's raw
+	// English strings never reach the visitor. Cleared on next submit.
+	const [serverError, setServerError] = useState<
+		"server" | "rateLimit" | null
+	>(null);
 	const [submitted, setSubmitted] = useState(false);
 	const [sending, setSending] = useState(false);
 
@@ -294,7 +329,7 @@ export default function ContactForm({
 		phone,
 		selectedService,
 		source,
-		lang,
+		lang: effectiveLang,
 		submitted,
 	});
 	useEffect(() => {
@@ -304,7 +339,7 @@ export default function ContactForm({
 			phone,
 			selectedService,
 			source,
-			lang,
+			lang: effectiveLang,
 			submitted,
 		};
 	});
@@ -474,10 +509,10 @@ export default function ContactForm({
 				if (Array.isArray(record.errors)) {
 					setErrors(record.errors as LeadError[]);
 				} else {
+					// Localised by status — never render the server's
+					// raw (English) error string on a Bangla page.
 					setServerError(
-						typeof record.error === "string" && record.error
-							? record.error
-							: "Failed to submit. Please try again later.",
+						res.status === 429 ? "rateLimit" : "server",
 					);
 				}
 				setSending(false);
@@ -490,8 +525,8 @@ export default function ContactForm({
 			setSubmitted(true);
 		} catch {
 			// Network failure (offline, Worker unreachable) — in-form
-			// error, same wording as the server's own 500 copy.
-			setServerError("Failed to submit. Please try again later.");
+			// localised error.
+			setServerError("server");
 			setSending(false);
 		}
 	};
@@ -678,10 +713,12 @@ export default function ContactForm({
 				/>
 			</div>
 
-			{/* Server-side failure — in-form text, never a popup. */}
+			{/* Server-side failure — in-form localised text, never a popup. */}
 			{serverError && (
 				<p className="form-error" role="alert">
-					{serverError}
+					{serverError === "rateLimit"
+						? t.formErrorRateLimit
+						: t.formErrorServer}
 				</p>
 			)}
 

@@ -184,6 +184,8 @@ export const CONTACT_FORM_DICT_KEYS = [
 	"formErrorContact",
 	"formErrorEmail",
 	"formErrorPhone",
+	"formErrorServer",
+	"formErrorRateLimit",
 ] as const;
 export type ContactFormDict = Pick<
 	Dict,
