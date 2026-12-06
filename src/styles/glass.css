@@ -4944,6 +4944,16 @@ html[lang="bn"] .hero-name {
 	color: var(--ink-dim);
 }
 
+/* Abandoned-capture microcopy: quiet static text under the submit
+   button — deliberately no animation, toast or emphasis. */
+.form-abandon-hint {
+	margin: 10px 0 0;
+	font-size: 11.5px;
+	line-height: 1.45;
+	color: var(--ink-dim);
+	text-align: center;
+}
+
 .form-prefer-email {
 	margin: 16px 0 0;
 	font-size: 13px;

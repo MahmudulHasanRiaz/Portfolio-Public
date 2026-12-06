@@ -168,6 +168,7 @@ export const CONTACT_FORM_DICT_KEYS = [
 	"formPhone",
 	"formPhonePlaceholder",
 	"formHintContact",
+	"formAbandonHint",
 	"formService",
 	"formSelectService",
 	"formPreselected",

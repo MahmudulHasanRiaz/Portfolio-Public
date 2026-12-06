@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { FormEvent, KeyboardEvent } from "preact/compat";
 import { Check, ChevronDown } from "lucide-react";
 import { PROFILE, SERVICES, type Service } from "../data/site";
-import { leadPayload, validateLead, type LeadError } from "../lib/lead";
+import {
+	isValidBdPhone,
+	isValidEmail,
+	leadPayload,
+	normalizeBdPhone,
+	validateLead,
+	type LeadError,
+} from "../lib/lead";
 import { getDict, type ContactFormDict, type Lang } from "../lib/i18n";
 
 interface ContactFormProps {
@@ -166,6 +173,175 @@ export default function ContactForm({
 		setSelectedService(service ?? "");
 	}, [service]);
 
+	// --- Draft persistence (session only) ------------------------------
+	// Closing the modal used to discard everything typed. The draft
+	// now lives in sessionStorage: it survives modal close/reopen and
+	// in-session navigation, dies with the tab, and is cleared on a
+	// successful submit. A service passed by the opener (CTA
+	// pre-selection) wins over the draft's service.
+	const [draftReady, setDraftReady] = useState(false);
+	useEffect(() => {
+		try {
+			const raw = sessionStorage.getItem("contact-form-draft");
+			if (raw) {
+				const draft = JSON.parse(raw) as Record<string, unknown>;
+				if (typeof draft.name === "string") setName(draft.name);
+				if (typeof draft.email === "string") setEmail(draft.email);
+				if (typeof draft.phone === "string") setPhone(draft.phone);
+				if (typeof draft.message === "string")
+					setMessage(draft.message);
+				setSelectedService(
+					service ??
+						(typeof draft.service === "string"
+							? draft.service
+							: ""),
+				);
+			}
+		} catch {
+			// Storage unavailable — the form simply starts blank.
+		}
+		setDraftReady(true);
+		// Mount-only restore; later service changes follow the prop.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	useEffect(() => {
+		if (!draftReady) return;
+		try {
+			if (submitted) {
+				sessionStorage.removeItem("contact-form-draft");
+			} else {
+				sessionStorage.setItem(
+					"contact-form-draft",
+					JSON.stringify({
+						name,
+						email,
+						phone,
+						service: selectedService,
+						message,
+					}),
+				);
+			}
+		} catch {
+			// Storage unavailable — draft persistence is best-effort.
+		}
+	}, [draftReady, submitted, name, email, phone, selectedService, message]);
+
+	// --- Abandoned-lead capture ---------------------------------------
+	// As soon as a VALID email or BD phone is present, the contact is
+	// saved as an abandoned lead (POST /api/abandon, fire-and-forget)
+	// so it can be recovered even if the form is never submitted.
+	// Triggers: blur on the contact fields, an 800 ms debounce after
+	// the last keystroke once valid, modal close (unmount), pagehide
+	// and tab-hide. One capture per distinct payload fingerprint —
+	// the fingerprint is shared via sessionStorage so the inline and
+	// modal forms never double-send the same capture. A successful
+	// submit stops capture for that payload (the lead converts).
+	const latestRef = useRef({
+		name,
+		email,
+		phone,
+		selectedService,
+		source,
+		lang,
+		submitted,
+	});
+	useEffect(() => {
+		latestRef.current = {
+			name,
+			email,
+			phone,
+			selectedService,
+			source,
+			lang,
+			submitted,
+		};
+	});
+
+	const captureAbandon = (
+		useBeacon: boolean,
+		overrides?: { email?: string; phone?: string },
+	) => {
+		const current = { ...latestRef.current, ...overrides };
+		if (current.submitted) return;
+		const emailValue = isValidEmail(current.email)
+			? current.email.trim()
+			: undefined;
+		const phoneValue = isValidBdPhone(current.phone)
+			? normalizeBdPhone(current.phone)
+			: undefined;
+		if (!emailValue && !phoneValue) return;
+		const payload = {
+			...(emailValue ? { email: emailValue } : {}),
+			...(phoneValue ? { phone: phoneValue } : {}),
+			...(current.name.trim() ? { name: current.name.trim() } : {}),
+			...(current.selectedService
+				? { service: current.selectedService }
+				: {}),
+			...(current.source ? { source: current.source } : {}),
+			sourcePage: window.location.pathname,
+			lang: current.lang,
+		};
+		const fingerprint = JSON.stringify(payload);
+		try {
+			if (
+				sessionStorage.getItem("contact-abandon-last") ===
+				fingerprint
+			) {
+				return;
+			}
+			sessionStorage.setItem("contact-abandon-last", fingerprint);
+		} catch {
+			// Storage unavailable — send anyway; the server dedupes.
+		}
+		const body = JSON.stringify(payload);
+		if (
+			useBeacon &&
+			typeof navigator !== "undefined" &&
+			typeof navigator.sendBeacon === "function"
+		) {
+			const sent = navigator.sendBeacon(
+				"/api/abandon",
+				new Blob([body], { type: "application/json" }),
+			);
+			if (sent) return;
+		}
+		void fetch("/api/abandon", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body,
+			keepalive: true,
+		}).catch(() => undefined);
+	};
+
+	// Debounce: 800 ms after the last contact keystroke, once valid.
+	useEffect(() => {
+		if (!isValidEmail(email) && !isValidBdPhone(phone)) return;
+		const timer = setTimeout(() => captureAbandon(false), 800);
+		return () => clearTimeout(timer);
+		// captureAbandon reads refs only — safe to omit from deps.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [email, phone]);
+
+	// Page leave / tab hide / modal close (unmount): final snapshot.
+	useEffect(() => {
+		const onPageHide = () => captureAbandon(true);
+		const onVisibility = () => {
+			if (document.visibilityState === "hidden") {
+				captureAbandon(true);
+			}
+		};
+		window.addEventListener("pagehide", onPageHide);
+		document.addEventListener("visibilitychange", onVisibility);
+		return () => {
+			window.removeEventListener("pagehide", onPageHide);
+			document.removeEventListener("visibilitychange", onVisibility);
+			captureAbandon(true);
+		};
+		// Mount-only listeners; captureAbandon reads refs.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	// Error display is localised by FIELD (the lead.ts messages stay
 	// the server-side contract, untouched — only the rendered text
 	// comes from the dictionary).
@@ -187,6 +363,13 @@ export default function ContactForm({
 		setErrors([]);
 		setServerError(null);
 		setSubmitted(false);
+		// A fresh form may be abandoned again — forget the last
+		// capture fingerprint so the new contact is captured anew.
+		try {
+			sessionStorage.removeItem("contact-abandon-last");
+		} catch {
+			// Storage unavailable — nothing to forget.
+		}
 	};
 
 	const handleSubmit = async (e: FormEvent) => {
@@ -250,6 +433,9 @@ export default function ContactForm({
 				return;
 			}
 			setSending(false);
+			// The lead converted — stop abandon capture for it and
+			// drop the draft (the save effect clears it on submit).
+			latestRef.current = { ...latestRef.current, submitted: true };
 			setSubmitted(true);
 		} catch {
 			// Network failure (offline, Worker unreachable) — in-form
@@ -318,6 +504,11 @@ export default function ContactForm({
 						type="email"
 						value={email}
 						onChange={(e) => setEmail(e.currentTarget.value)}
+						onBlur={(e) =>
+							captureAbandon(false, {
+								email: e.currentTarget.value,
+							})
+						}
 						autoComplete="email"
 						placeholder={t.formEmailPlaceholder}
 					/>
@@ -331,6 +522,11 @@ export default function ContactForm({
 						type="tel"
 						value={phone}
 						onChange={(e) => setPhone(e.currentTarget.value)}
+						onBlur={(e) =>
+							captureAbandon(false, {
+								phone: e.currentTarget.value,
+							})
+						}
 						autoComplete="tel"
 						placeholder={t.formPhonePlaceholder}
 					/>
@@ -453,6 +649,9 @@ export default function ContactForm({
 					)}
 				</button>
 			</div>
+
+			{/* Static microcopy only — no popup/toast/animation. */}
+			<p className="form-abandon-hint">{t.formAbandonHint}</p>
 		</form>
 		{preferEmail}
 		</>

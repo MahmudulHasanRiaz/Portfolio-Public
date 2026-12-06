@@ -275,6 +275,8 @@ export const en: Dict = {
 		"Give at least one — email or phone — so I can reply. The other is optional.",
 	formPreselected:
 		"Already selected based on what you were viewing — feel free to change it.",
+	formAbandonHint:
+		"If you don't finish, your contact details may be saved so I can follow up.",
 	modalSub: "Tell me what you need — I reply personally.",
 	// Footer
 	footerSubSe:

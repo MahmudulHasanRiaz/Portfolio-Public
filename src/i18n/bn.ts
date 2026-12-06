@@ -229,6 +229,7 @@ export interface Dict {
 	formErrorPhone: string;
 	formHintContact: string;
 	formPreselected: string;
+	formAbandonHint: string;
 	modalSub: string;
 	footerSubSe: string;
 	footerSubKnowMe: string;
@@ -524,6 +525,8 @@ export const bn: Dict = {
 		"অন্তত একটা দিন — ইমেইল বা ফোন — যাতে আমি উত্তর দিতে পারি। অন্যটা ঐচ্ছিক।",
 	formPreselected:
 		"আপনি যা দেখছিলেন তার ভিত্তিতে আগে থেকেই বেছে নেওয়া হয়েছে — চাইলে বদলাতে পারেন।",
+	formAbandonHint:
+		"শেষ না করলেও আপনার যোগাযোগের তথ্য সংরক্ষিত থাকতে পারে, যাতে আমি ফলো-আপ করতে পারি।",
 	modalSub: "আপনার কী প্রয়োজন জানান — আমি নিজে উত্তর দিই।",
 	footerSubSe:
 		"সফটওয়্যার ইঞ্জিনিয়ার · উদ্যোক্তা · ইসলামিক শিল্পী — ঢাকা, বাংলাদেশ",
