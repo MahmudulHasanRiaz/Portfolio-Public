@@ -39,7 +39,7 @@ import {
 	SITE_URL,
 	absUrl,
 	dedupeBlocks,
-	isRealUrl,
+	visitUrl,
 	parseBodyBlocks,
 	yearOf,
 	type BodyBlock,
@@ -739,7 +739,7 @@ async function prepareVenture(
 	const title = data?.title ?? t.notFoundVenture;
 	const description = data?.description;
 	const tags = data?.tags ?? [];
-	const website = isRealUrl(data?.website) ? (data.website as string) : null;
+	const website = visitUrl(data?.website) ?? null;
 
 	const { isVideoThumb, videoSrc, videoPoster, coverImage } = videoThumb(
 		data ?? {},

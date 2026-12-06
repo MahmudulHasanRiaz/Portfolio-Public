@@ -21,7 +21,7 @@ import { getSiteSettings } from "../../lib/settings";
 import {
 	resolveCanonicalBase,
 	absUrl,
-	isRealUrl,
+	visitUrl,
 	mergeDetail,
 	parseBodyBlocks,
 	serviceForTags,
@@ -96,6 +96,8 @@ const buildData = buildEntry?.data as unknown as
 const d = mergeDetail(buildData, liveData) as unknown as
 	| ProjectData
 	| undefined;
+// "Visit site" shows whenever admin provided a URL (visitUrl rule).
+const liveUrl = visitUrl(d?.liveUrl);
 
 // Full story, in priority order: the backend's longDescription when it
 // exists, then the build-time markdown body, then the live content
@@ -264,8 +266,8 @@ const jsonLd = d
 							? { label: t.categoryLabel, value: d.tags.join(", ") }
 							: null,
 						d.status ? { label: t.statusLabel, value: d.status } : null,
-						d.liveUrl && isRealUrl(d.liveUrl)
-							? { label: t.liveSiteLabel, value: t.visitSite, href: d.liveUrl }
+						liveUrl
+							? { label: t.liveSiteLabel, value: t.visitSite, href: liveUrl }
 							: null,
 					]}
 				/>

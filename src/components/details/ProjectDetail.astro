@@ -14,7 +14,7 @@ import MarkdownBody from "../MarkdownBody.astro";
 import PrevNext from "../PrevNext.astro";
 import TechChips from "../TechChips.astro";
 import { formatDate } from "../../lib/content";
-import { isRealUrl, serviceForTags } from "../../lib/detail";
+import { visitUrl, serviceForTags } from "../../lib/detail";
 import { langUrl, type Dict, type Lang } from "../../lib/i18n";
 import { optimizedImageUrl, optimizedSrcset } from "../../lib/images";
 import type { ProjectView } from "../../lib/twin-detail";
@@ -27,6 +27,7 @@ interface Props {
 
 const { view, lang, t } = Astro.props;
 const d = view.d;
+const liveUrl = visitUrl(d?.liveUrl);
 ---
 
 {
@@ -85,8 +86,8 @@ const d = view.d;
 						? { label: t.categoryLabel, value: d.tags.join(", ") }
 						: null,
 					d.status ? { label: t.statusLabel, value: d.status } : null,
-					d.liveUrl && isRealUrl(d.liveUrl)
-						? { label: t.liveSiteLabel, value: t.visitSite, href: d.liveUrl }
+					liveUrl
+						? { label: t.liveSiteLabel, value: t.visitSite, href: liveUrl }
 						: null,
 				]}
 			/>
