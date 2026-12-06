@@ -37,12 +37,15 @@ export default function ContactModal({
 	lang = "en",
 	dict,
 	services,
+	email,
 }: {
 	lang?: Lang;
 	/** Subset dict only (Issue 7B) — own 3 keys + the ContactForm keys forwarded below. */
 	dict?: ContactModalDict;
 	/** Live-merged services (getServices(), via the page → Layout) — defaults to build-time SERVICES. */
 	services?: Service[];
+	/** Admin-managed contact email (resolveProfileEmail, via Layout). */
+	email?: string;
 }) {
 	// Language correctness (same rule as ContactForm): the URL wins
 	// over island props, which can lag one language behind after a
@@ -167,7 +170,7 @@ export default function ContactModal({
 				</button>
 				<h2>{t.contactMe}</h2>
 				<p className="modal-sub">{t.modalSub}</p>
-				<ContactForm service={service} source={source} lang={effectiveLang} dict={pickDict(t, CONTACT_FORM_DICT_KEYS)} services={services ?? SERVICES} />
+				<ContactForm service={service} source={source} lang={effectiveLang} dict={pickDict(t, CONTACT_FORM_DICT_KEYS)} services={services ?? SERVICES} email={email} />
 			</div>
 		</div>
 	);

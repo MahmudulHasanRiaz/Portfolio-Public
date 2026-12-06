@@ -16,9 +16,12 @@ interface Props {
 	profile?: "se" | "knowme";
 	lang?: Lang;
 	dict?: Dict;
+	/** Admin-managed contact email (resolveProfileEmail). */
+	email?: string;
 }
 
-const { profile = "se", lang = "en", dict } = Astro.props;
+const { profile = "se", lang = "en", dict, email } = Astro.props;
+const contactEmail = email ?? PROFILE.email;
 
 // Footer primaries, derived live from `is_primary` + `sort_order`
 // (getFooterPrimaries falls back to the seed five, matched by URL,
@@ -47,6 +50,9 @@ const rightsLabel = dict?.footerRights ?? "All rights reserved.";
 			    The COPYRIGHT line below keeps the Latin name. */}
 			<p class="footer-identity">{displayName(lang)}</p>
 			<p class="footer-sub">{sub}</p>
+			<p class="footer-sub" style="margin-top:4px;">
+				<a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+			</p>
 		</div>
 		<div class="footer-socials" style="margin-top:0;flex:none;">
 			{

@@ -27,6 +27,8 @@ interface ContactFormProps {
 	dict?: ContactFormDict;
 	/** Live-merged services (getServices(), passed down by the page) — defaults to build-time SERVICES. */
 	services?: Service[];
+	/** Admin-managed contact email (resolveProfileEmail) — defaults to PROFILE.email. */
+	email?: string;
 }
 
 // The ONE shared contact form — used by the modal and inline in Contact.
@@ -44,7 +46,11 @@ export default function ContactForm({
 	lang = "en",
 	dict,
 	services,
+	email: contactEmailProp,
 }: ContactFormProps) {
+	// One admin-managed email everywhere; repo value only as the
+	// last-resort fallback when no page passed the resolved email.
+	const contactEmail = contactEmailProp ?? PROFILE.email;
 	// Language correctness: the URL is the source of truth, not the
 	// island props. After a View-Transitions language switch the
 	// props can lag one language behind (the EN page showing a BN
@@ -542,7 +548,7 @@ export default function ContactForm({
 				{inline ? (
 					<p className="form-prefer-email">
 						{t.formPreferEmail}{" "}
-						<a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
+						<a href={`mailto:${contactEmail}`}>{contactEmail}</a>
 					</p>
 				) : null}
 			</div>
@@ -554,7 +560,7 @@ export default function ContactForm({
 	const preferEmail = inline ? (
 		<p className="form-prefer-email">
 			{t.formPreferEmail}{" "}
-			<a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
+			<a href={`mailto:${contactEmail}`}>{contactEmail}</a>
 		</p>
 	) : null;
 

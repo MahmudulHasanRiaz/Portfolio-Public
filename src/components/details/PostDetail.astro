@@ -13,6 +13,7 @@ import DetailVideoFacade from "../DetailVideoFacade.astro";
 import PrevNext from "../PrevNext.astro";
 import { formatDate } from "../../lib/content";
 import { PROFILE } from "../../data/site";
+import { getSiteSettings, resolveProfileEmail } from "../../lib/settings";
 import { langUrl, displayName, readingTimeLabel, type Dict, type Lang } from "../../lib/i18n";
 import {
 	optimizedImageUrl,
@@ -29,6 +30,7 @@ interface Props {
 
 const { view, lang, t } = Astro.props;
 const data = view.data;
+const profileEmail = resolveProfileEmail(await getSiteSettings());
 ---
 
 {!view.found || !data ? (
@@ -139,7 +141,7 @@ const data = view.data;
 				<span>
 					{t.authorLine}
 				</span>
-				<a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
+				<a href={`mailto:${profileEmail}`}>{profileEmail}</a>
 			</div>
 		</div>
 

@@ -25,7 +25,7 @@ import {
 } from "../../lib/images";
 import { PROFILE } from "../../data/site";
 import { applySiteCopy, getDict, langUrl, readingTimeLabel } from "../../lib/i18n";
-import { getSiteSettings } from "../../lib/settings";
+import { getSiteSettings, resolveProfileEmail } from "../../lib/settings";
 
 // Live detail route — on-demand SSR (2026-11-12, output "server"):
 // every request renders this page in the Worker from the Public
@@ -36,6 +36,7 @@ import { getSiteSettings } from "../../lib/settings";
 // Route caching is in astro.config.mjs + src/middleware.ts.
 const lang = "en" as const;
 const settings = await getSiteSettings();
+const profileEmail = resolveProfileEmail(settings);
 const t = applySiteCopy(getDict(lang), lang, settings);
 
 const { slug } = Astro.params;
@@ -295,7 +296,7 @@ const jsonLd = data
 					<span>
 						{t.authorLine}
 					</span>
-					<a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
+					<a href={`mailto:${profileEmail}`}>{profileEmail}</a>
 				</div>
 			</div>
 
